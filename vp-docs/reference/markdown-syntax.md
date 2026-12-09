@@ -36,6 +36,40 @@ description: WeMD 常用的 Markdown 语法与扩展语法，包括表格、代�
 
 不需要图注时把方括号留空，写成 `![](url)`。图片和文字写在同一段里时不生成图注。给图片加的局部属性作用在图片本身，不作用在图注外层。
 
+### 图片排版容器
+
+使用 `:::` 容器包裹多张图片，可直接生成公众号兼容的组合排版（单组最多支持 10 张），也可以通过编辑器工具栏的「图片排版」菜单一键插入模板：
+
+| 容器名 | 效果 | 适用场景 |
+| :--- | :--- | :--- |
+| `::: image-slider` | 横向滑动图组 | 多张产品截图、左右滑动浏览 |
+| `::: image-2col` | 双图并排（自动折行） | 竖屏截图并排、前后对比 |
+| `::: image-3col` | 三图网格（自动折行） | 3 / 6 / 9 图集锦 |
+| `::: image-hero` | 1 大 + 2 小拼图 | 封面主图配两张细节特写 |
+
+写法示例：
+
+```markdown
+::: image-slider
+![图片1](https://example.com/1.png)
+![图片2](https://example.com/2.png)
+:::
+
+::: image-2col
+![优化前](https://example.com/before.png)
+![优化后](https://example.com/after.png)
+:::
+
+::: image-hero
+![主图说明](https://example.com/main.png)
+![细节1](https://example.com/detail1.png)
+![细节2](https://example.com/detail2.png)
+:::
+```
+
+- `image-2col` / `image-3col` / `image-hero` 中，图片方括号里填了文字就会在下方显示居中图注，留空则不显示图注。
+- `image-slider` 同时兼容旧的单行尖括号写法：`<![图1](https://example.com/1.png), ![图2](https://example.com/2.png)>`；导出长图时横滑图组会自动展开为纵向排列，其余多图网格保持原布局导出。
+
 ### 嵌套引用
 
 ```markdown
