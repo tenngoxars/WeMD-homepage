@@ -1,16 +1,18 @@
-/* 背景控制器：默认 ASCII 墨水，空白处点击切到 WebGL 流体。
-   两套引擎不会同时渲染；流体按需加载，切走即暂停。 */
+/* 背景控制器：默认圆点半调墨水，空白处点击切到原版 WebGL 流体。
+   两套引擎完全隔离、不会同时渲染；流体按需加载，切走即暂停。 */
 
-import './ascii-background.js';
+import './halftone-background.js';
 import './demo-video.js';
 
 const stage = document.getElementById('fluid-canvas');
-const asciiCanvas = stage.querySelector('canvas.bg-ascii');
-asciiCanvas.style.position = 'absolute';
-asciiCanvas.style.inset = '0';
-asciiCanvas.style.width = '100%';
-asciiCanvas.style.height = '100%';
-asciiCanvas.style.opacity = '1';
+const halftoneCanvas = stage.querySelector('canvas.bg-halftone');
+if (halftoneCanvas) {
+    halftoneCanvas.style.position = 'absolute';
+    halftoneCanvas.style.inset = '0';
+    halftoneCanvas.style.width = '100%';
+    halftoneCanvas.style.height = '100%';
+    halftoneCanvas.style.opacity = '1';
+}
 
 let fluidCanvas = null;
 let fluidLoading = null;
@@ -31,7 +33,7 @@ function loadFluid() {
     return fluidLoading;
 }
 
-let mode = new URLSearchParams(location.search).get('bg') === 'fluid' ? 'fluid' : 'ascii';
+let mode = new URLSearchParams(location.search).get('bg') === 'fluid' ? 'fluid' : 'halftone';
 let switching = false;
 
 // 背景交替：旧背景先化开、再淡出；新背景从模糊里显影，避免硬切
@@ -43,8 +45,8 @@ function dissolve(incoming, outgoing, done) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const DURATION = reduced ? 0 : 760;
     const start = performance.now();
-    const inOpacity = incoming === asciiCanvas ? 1 : 0.2;
-    const outOpacity = outgoing === asciiCanvas ? 1 : 0.2;
+    const inOpacity = incoming === halftoneCanvas ? 1 : 0.2;
+    const outOpacity = outgoing === halftoneCanvas ? 1 : 0.2;
 
     incoming.style.zIndex = '2';
     if (outgoing) outgoing.style.zIndex = '1';
@@ -120,8 +122,8 @@ function replayTrail(next) {
     while (trail.length && trail[0].t < cutoff) trail.shift();
     if (trail.length < 2) return;
 
-    if (next === 'ascii') {
-        window.__asciiBg.stirPath(trail);
+    if (next === 'halftone') {
+        window.__halftoneBg?.stirPath(trail);
         return;
     }
     if (!fluidCanvas) return;
@@ -146,17 +148,19 @@ function replayTrail(next) {
 async function apply(next, origin) {
     if (next === 'fluid') await loadFluid();
 
-    const ascii = next === 'ascii';
-    const incoming = ascii ? asciiCanvas : fluidCanvas;
-    const outgoing = ascii ? fluidCanvas : asciiCanvas;
+    const isHalftone = next === 'halftone';
+    const incoming = isHalftone ? halftoneCanvas : fluidCanvas;
+    const outgoing = isHalftone ? fluidCanvas : halftoneCanvas;
+    if (!incoming) return;
+
     const previous = mode;
     mode = next;
 
-    if (ascii) {
-        window.__asciiBg.resume();
+    if (isHalftone) {
+        window.__halftoneBg?.resume();
         window.__weMDApp?.pause?.();
     } else {
-        window.__asciiBg.pause();
+        window.__halftoneBg?.pause();
         window.__weMDApp?.resume?.();
     }
 
@@ -190,7 +194,7 @@ document.addEventListener('click', async (e) => {
     if (e.target.closest('a, button, .interactive, .info-node, input, textarea, select, label')) return;
     switching = true;
     try {
-        await apply(mode === 'ascii' ? 'fluid' : 'ascii', { x: e.clientX, y: e.clientY });
+        await apply(mode === 'halftone' ? 'fluid' : 'halftone', { x: e.clientX, y: e.clientY });
     } catch (err) {
         console.error('[background] switch failed', err);
     } finally {
